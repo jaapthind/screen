@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Seattle Seahawks DVD-Style Bouncing Screensaver for GitHub Pages">
+    <meta name="theme-color" content="#000000">
+    <title>Seattle Seahawks | 12th Man DVD Bounce Screensaver</title>
+    <style>
+        /* ==========================================================================
+           1. CSS VARIABLES & DESIGN TOKENS
+           ========================================================================== */
+        :root {
+            --seahawks-navy: #002244;
+            --seahawks-action-green: #69BE28;
+            --seahawks-wolf-grey: #A5ACAF;
+            --throwback-royal: #005596;
+            --throwback-kelly-green: #249E6B;
+            --throwback-silver: #C4CED4;
+            --bg-color: #000000;
+            --panel-bg: rgba(10, 18, 28, 0.88);
+            --panel-border: rgba(105, 190, 40, 0.35);
+            --text-primary: #FFFFFF;
+            --text-secondary: #A5ACAF;
+            --accent-active: #69BE28;
+            --accent-hover: #7ED936;
+            --danger-color: #FF4757;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --mono-stack: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            --transition-speed: 0.25s;
+        }
+
+        /* ==========================================================================
+           2. RESET & BASE LAYOUT
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-stack);
+            color: var(--text-primary);
+            transition: background-color 0.2s ease;
+        }
+
+        /* ==========================================================================
+           3. CANVAS & VISUAL EFFECTS LAYERS
+           ========================================================================== */
+        #screensaver-stage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Optional Retro CRT Scanline Overlay */
+        #crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.35) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.04),
+                rgba(0, 255, 0, 0.02),
+                rgba(0, 0, 255, 0.04)
+            );
+            background-size: 100% 4px, 6px 100%;
+        }
+
+        #crt-overlay.active {
+            opacity: 1;
+        }
+
+        /* ==========================================================================
+           4. BOUNCING LOGO ELEMENT & FALLBACK STYLING
+           ========================================================================== */
+        #bouncing-entity {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 240px;
+            height: auto;
+            z-index: 3;
+            will-change: transform;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter 0.15s ease;
+        }
+
+        #bouncing-entity:active {
+            transform: scale(0.96);
+        }
+
+        #logo-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            pointer-events: none;
+            object-fit: contain;
+        }
+
+        /* Fallback SVG Container if regular.png or throwback.png isn't found locally yet */
+        #fallback-badge {
+            display: none;
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--seahawks-navy) 0%, #00152B 100%);
+            border: 3px solid var(--seahawks-action-green);
+            box-shadow: 0 0 25px rgba(105, 190, 40, 0.4);
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #fallback-badge.throwback-style {
+            background: linear-gradient(135deg, var(--throwback-royal) 0%, #00335C 100%);
+            border-color: var(--throwback-kelly-green);
+            box-shadow: 0 0 25px rgba(36, 158, 107, 0.45);
+        }
+
+        .fallback-title {
+            font-weight: 900;
+            font-size: 1.25rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #FFFFFF;
+        }
+
+        .fallback-sub {
+            font-size: 0.7rem;
+            font-family: var(--mono-stack);
+            color: var(--seahawks-action-green);
+            margin-top: 4px;
+        }
+
+        #fallback-badge.throwback-style .fallback-sub {
+            color: var(--throwback-silver);
+        }
+
+        /* ==========================================================================
+           5. CORNER HIT CELEBRATION BANNER
+           ========================================================================== */
+        #corner-celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            z-index: 15;
+            pointer-events: none;
+            opacity: 0;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #corner-celebration.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .celebration-text {
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: #FFFFFF;
+            text-shadow: 
+                0 0 10px var(--seahawks-action-green),
+                0 0 30px var(--seahawks-action-green),
+                0 0 60px var(--seahawks-navy);
+        }
+
+        .celebration-sub {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 6px;
+            color: var(--seahawks-action-green);
+            background: rgba(0, 34, 68, 0.85);
+            padding: 6px 18px;
+            border-radius: 999px;
+            border: 1px solid var(--seahawks-action-green);
+            display: inline-block;
+            margin-top: 8px;
+        }
+
+        /* ==========================================================================
+           6. FLOATING HUD & QUICK CONTROLS
+           ========================================================================== */
+        #hud-wrapper {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        #hud-wrapper.auto-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+        }
+
+        .top-bar-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Quick Era Toggle Pill */
+        .era-toggle-pill {
+            display: flex;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 999px;
+            padding: 4px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .era-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .era-btn:hover {
+            color: #FFFFFF;
+        }
+
+        .era-btn.active[data-mode="regular"] {
+            background: var(--seahawks-action-green);
+            color: var(--seahawks-navy);
+            box-shadow: 0 0 12px rgba(105, 190, 40, 0.5);
+        }
+
+        .era-btn.active[data-mode="throwback"] {
+            background: var(--throwback-royal);
+            color: #FFFFFF;
+            box-shadow: 0 0 12px rgba(0, 85, 150, 0.7);
+        }
+
+        /* Settings Gear Trigger Button */
+        #settings-toggle-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            transition: all var(--transition-speed) ease;
+        }
+
+        #settings-toggle-btn:hover {
+            border-color: var(--seahawks-action-green);
+            color: var(--seahawks-action-green);
+            transform: rotate(35deg);
+        }
+
+        #settings-toggle-btn.active {
+            background: var(--seahawks-action-green);
+            color: var(--seahawks-navy);
+            transform: rotate(90deg);
+        }
+
+        /* ==========================================================================
+           7. EXPANDABLE SETTINGS DRAWER
+           ========================================================================== */
+        #settings-panel {
+            width: 340px;
+            max-height: calc(100vh - 95px);
+            overflow-y: auto;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+            animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #settings-panel.open {
+            display: flex;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-12px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Custom Scrollbar for Settings Panel */
+        #settings-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        #settings-panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 3px;
+        }
+        #settings-panel::-webkit-scrollbar-thumb {
+            background: rgba(105, 190, 40, 0.4);
+            border-radius: 3px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--seahawks-action-green);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-12 {
+            background: var(--seahawks-navy);
+            border: 1px solid var(--seahawks-action-green);
+            color: #FFFFFF;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: var(--mono-stack);
+        }
+
+        /* Setting Groups */
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #E2E8F0;
+        }
+
+        .setting-value-tag {
+            font-family: var(--mono-stack);
+            font-size: 0.75rem;
+            color: var(--seahawks-action-green);
+            background: rgba(105, 190, 40, 0.12);
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        /* Full Background Color Selector UI */
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        input[type="color"]#bg-color-picker {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 44px;
+            height: 34px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        input[type="color"]#bg-color-picker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]#bg-color-picker::-webkit-color-swatch {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+        }
+
+        #bg-hex-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            color: #FFFFFF;
+            font-family: var(--mono-stack);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        #bg-hex-input:focus {
+            border-color: var(--seahawks-action-green);
+        }
+
+        .color-presets {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .swatch-btn {
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .swatch-btn:hover {
+            transform: scale(1.1);
+            border-color: #FFFFFF;
+        }
+
+        /* Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--seahawks-action-green);
+            cursor: pointer;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 0 8px rgba(105, 190, 40, 0.6);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Toggle Switches */
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+        }
+
+        .switch-label {
+            font-size: 0.8rem;
+            color: #CBD5E1;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.18);
+            transition: 0.25s;
+            border-radius: 22px;
+        }
+
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider-round {
+            background-color: var(--seahawks-action-green);
+        }
+
+        input:checked + .slider-round:before {
+            transform: translateX(18px);
+        }
+
+        /* Stats Box Inside Settings */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .stat-num {
+            font-family: var(--mono-stack);
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+
+        .stat-num.highlight {
+            color: var(--seahawks-action-green);
+        }
+
+        .stat-desc {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Action Buttons */
+        .action-btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(105, 190, 40, 0.2);
+            border-color: var(--seahawks-action-green);
+        }
+
+        /* ==========================================================================
+           8. MINIMAL BOTTOM-LEFT CORNER COUNTER OVERLAY (OPTIONAL)
+           ========================================================================== */
+        #mini-telemetry {
+            position: fixed;
+            bottom: 16px;
+            left: 20px;
+            z-index: 10;
+            font-family: var(--mono-stack);
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.45);
+            display: flex;
+            gap: 16px;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #mini-telemetry.hidden {
+            opacity: 0;
+        }
+
+        .telemetry-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--seahawks-action-green);
+            margin-right: 6px;
+            box-shadow: 0 0 8px var(--seahawks-action-green);
+        }
+
+        /* Responsive Tweaks */
+        @media (max-width: 480px) {
+            #hud-wrapper {
+                top: 12px;
+                right: 12px;
+                left: 12px;
+                align-items: stretch;
+            }
+            .top-bar-controls {
+                justify-content: space-between;
+            }
+            #settings-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Screensaver Stage -->
+    <main id="screensaver-stage">
+        <canvas id="particle-canvas"></canvas>
+
+        <!-- Bouncing Logo Wrapper -->
+        <div id="bouncing-entity" title="Click to nudge velocity!">
+            <!-- Primary Logo Image (Switches between regular.png and throwback.png) -->
+            <img id="logo-image" src="regular.png" alt="Seattle Seahawks Logo">
+
+            <!-- Automatic Visual Fallback if regular.png or throwback.png is missing -->
+            <div id="fallback-badge">
+                <span class="fallback-title" id="fallback-title-text">SEAHAWKS</span>
+                <span class="fallback-sub" id="fallback-file-hint">Missing: regular.png</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Retro CRT Scanline Layer -->
+    <div id="crt-overlay"></div>
+
+    <!-- Corner Hit Celebration Overlay -->
+    <div id="corner-celebration">
+        <div class="celebration-text">TOUCHDOWN!</div>
+        <div class="celebration-sub">EXACT CORNER HIT</div>
+    </div>
+
+    <!-- Subtle Bottom Telemetry -->
+    <div id="mini-telemetry">
+        <span><i class="telemetry-dot"></i>ERA: <strong id="hud-era-label">REGULAR</strong></span>
+        <span>BOUNCES: <strong id="hud-bounce-count">0</strong></span>
+        <span>CORNERS: <strong id="hud-corner-count">0</strong></span>
+    </div>
+
+    <!-- Top-Right Interactive Controls & Settings Drawer -->
+    <aside id="hud-wrapper">
+        <div class="top-bar-controls">
+            <!-- Direct Toggle Between Regular (regular.png) and Throwback (throwback.png) -->
+            <div class="era-toggle-pill" role="group" aria-label="Seahawks Logo Era Toggle">
+                <button type="button" class="era-btn active" id="btn-regular" data-mode="regular">
+                    Regular
+                </button>
+                <button type="button" class="era-btn" id="btn-throwback" data-mode="throwback">
+                    Throwback
+                </button>
+            </div>
+
+            <!-- Settings Gear Button -->
+            <button type="button" id="settings-toggle-btn" aria-label="Toggle Settings" title="Settings">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Expandable Settings Panel -->
+        <div id="settings-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>Screensaver Config</span>
+                    <span class="badge-12">12TH MAN</span>
+                </div>
+            </div>
+
+            <!-- Background Full Color Selector -->
+            <div class="setting-group">
+                <div class="setting-label-row">
+                    <span>Background Color</span>
+                    <span class="setting-value-tag" id="bg-color-label">#000000</span>
+                </div>
+                <div class="color-picker-container">
+                    <input type="color" id="bg-color-picker" value="#000000" title="Full Spectrum Color Selector">
+                    <input type="text" id="bg-hex-input" value="#000000" maxlength="7" placeholder="#000000">
+                </div>
+                <!-- Quick Seahawks & Classic Swatches -->
+                <div class="color-presets">
+                    <button type="button" class="swatch-btn" data-color="#000000" style="background:#000000;" title="Pure Pitch Black"></button>
+                    <button type="button" class="swatch-btn" data-color="#002244" style="background:#002244;" title="Seahawks College Navy"></button>
+                    <button type="button" class="swatch-btn" data-color="#005596" style="background:#005596;" title="1976 Throwback Royal Blue"></button>
+                    <button type="button" class="swatch-btn" data-color="#0A1912" style="background:#0A1912;" title="Deep Turf Green"></button>
+                    <button type="button" class="swatch-btn" data-color="#1E242B" style="background:#1E242B;" title="Wolf Grey Dark"></button>
+                    <button type="button" class="swatch-btn" data-color="#FFFFFF" style="background:#FFFFFF;" title="Stadium White"></button>
+                </div>
+            </div>
+
+            <!-- Logo Speed Control -->
+            <div class="setting-group">
+                <div class="setting-label-row">
+                    <span>Bounce Velocity</span>
+                    <span class="setting-value-tag" id="speed-value-label">3.5 px/f</span>
+                </div>
+                <input type="range" id="speed-slider" min="0.5" max="15" step="0.5" value="3.5">
+            </div>
+
+            <!-- Logo Size Control -->
+            <div class="setting-group">
+                <div class="setting-label-row">
+                    <span>Logo Scale Width</span>
+                    <span class="setting-value-tag" id="size-value-label">240 px</span>
+                </div>
+                <input type="range" id="size-slider" min="80" max="550" step="10" value="240">
+            </div>
+
+            <!-- Corner Tolerance Control -->
+            <div class="setting-group">
+                <div class="setting-label-row">
+                    <span>Corner Hit Tolerance</span>
+                    <span class="setting-value-tag" id="tolerance-value-label">18 px</span>
+                </div>
+                <input type="range" id="tolerance-slider" min="2" max="50" step="1" value="18">
+            </div>
+
+            <!-- Visual & Behavioral Toggles -->
+            <div class="setting-group">
+                <div class="switch-row">
+                    <span class="switch-label">Neon Glow & Bounce Sparks</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-particles" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+
+                <div class="switch-row">
+                    <span class="switch-label">DVD Color-Tint Shift on Bounce</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-hue-shift">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+
+                <div class="switch-row">
+                    <span class="switch-label">Retro CRT TV Scanlines</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-crt">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+
+                <div class="switch-row">
+                    <span class="switch-label">Show Bottom Telemetry</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-telemetry" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+
+                <div class="switch-row">
+                    <span class="switch-label">Auto-Hide Controls on Idle</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-autohide" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+
+                <div class="switch-row">
+                    <span class="switch-label">Synth Bounce Sound Effects</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-sound">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Live Session Stats -->
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-num" id="stat-bounces">0</span>
+                    <span class="stat-desc">Wall Hits</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num highlight" id="stat-corners">0</span>
+                    <span class="stat-desc">Corners</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num" id="stat-streak">0</span>
+                    <span class="stat-desc">Since Corner</span>
+                </div>
+            </div>
+
+            <!-- Utility Actions -->
+            <div class="action-btn-grid">
+                <button type="button" class="btn-secondary" id="btn-test-corner">Test Corner Hit</button>
+                <button type="button" class="btn-secondary" id="btn-fullscreen">Fullscreen (F)</button>
+                <button type="button" class="btn-secondary" id="btn-randomize">Randomize Angle</button>
+                <button type="button" class="btn-secondary" id="btn-reset-defaults">Reset Defaults</button>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * ==========================================================================
+         * SEATTLE SEAHAWKS DVD-STYLE BOUNCING SCREENSAVER ENGINE
+         * Assets expected in same directory:
+         *   - regular.png
+         *   - throwback.png
+         * ==========================================================================
+         */
+        (() => {
+            'use strict';
+
+            /* ----------------------------------------------------------------------
+               1. ASSET CONFIGURATION (Explicitly referencing regular.png & throwback.png)
+               ---------------------------------------------------------------------- */
+            const LOGO_ASSETS = {
+                regular: {
+                    file: 'regular.png',
+                    label: 'REGULAR',
+                    glowColor: '#69BE28',      // Action Green
+                    secondaryColor: '#002244', // College Navy
+                    particlePalette: ['#69BE28', '#002244', '#A5ACAF', '#FFFFFF']
+                },
+                throwback: {
+                    file: 'throwback.png',
+                    label: 'THROWBACK',
+                    glowColor: '#249E6B',      // Kelly Green
+                    secondaryColor: '#005596', // Royal Blue
+                    particlePalette: ['#249E6B', '#005596', '#C4CED4', '#FFFFFF']
+                }
+            };
+
+            /* ----------------------------------------------------------------------
+               2. DEFAULT & PERSISTENT STATE
+               ---------------------------------------------------------------------- */
+            const STORAGE_KEY = 'seahawks_dvd_screensaver_v1';
+
+            const DEFAULT_CONFIG = {
+                mode: 'regular',       // 'regular' -> regular.png | 'throwback' -> throwback.png
+                bgColor: '#000000',    // Default Pitch Black background
+                speed: 3.5,
+                logoWidth: 240,
+                cornerTolerance: 18,
+                particlesEnabled: true,
+                hueShiftEnabled: false,
+                crtEnabled: false,
+                telemetryEnabled: true,
+                autoHideEnabled: true,
+                soundEnabled: false
+            };
+
+            let config = loadConfig();
+
+            const physics = {
+                x: 120,
+                y: 120,
+                vx: 1,
+                vy: 1,
+                width: config.logoWidth,
+                height: 110,
+                bounces: 0,
+                corners: 0,
+                bouncesSinceCorner: 0,
+                currentHue: 0,
+                isPaused: false
+            };
+
+            /* ----------------------------------------------------------------------
+               3. DOM ELEMENT REFERENCES
+               ---------------------------------------------------------------------- */
+            const stageEl = document.getElementById('screensaver-stage');
+            const entityEl = document.getElementById('bouncing-entity');
+            const logoImgEl = document.getElementById('logo-image');
+            const fallbackBadgeEl = document.getElementById('fallback-badge');
+            const fallbackTitleEl = document.getElementById('fallback-title-text');
+            const fallbackHintEl = document.getElementById('fallback-file-hint');
+            const crtOverlayEl = document.getElementById('crt-overlay');
+            const celebrationEl = document.getElementById('corner-celebration');
+
+            // HUD & Settings Controls
+            const hudWrapperEl = document.getElementById('hud-wrapper');
+            const btnRegular = document.getElementById('btn-regular');
+            const btnThrowback = document.getElementById('btn-throwback');
+            const settingsToggleBtn = document.getElementById('settings-toggle-btn');
+            const settingsPanelEl = document.getElementById('settings-panel');
+
+            // Color Picker Controls
+            const bgColorPicker = document.getElementById('bg-color-picker');
+            const bgHexInput = document.getElementById('bg-hex-input');
+            const bgColorLabel = document.getElementById('bg-color-label');
+            const swatchBtns = document.querySelectorAll('.swatch-btn');
+
+            // Sliders & Labels
+            const speedSlider = document.getElementById('speed-slider');
+            const speedValueLabel = document.getElementById('speed-value-label');
+            const sizeSlider = document.getElementById('size-slider');
+            const sizeValueLabel = document.getElementById('size-value-label');
+            const toleranceSlider = document.getElementById('tolerance-slider');
+            const toleranceValueLabel = document.getElementById('tolerance-value-label');
+
+            // Toggles
+            const toggleParticles = document.getElementById('toggle-particles');
+            const toggleHueShift = document.getElementById('toggle-hue-shift');
+            const toggleCrt = document.getElementById('toggle-crt');
+            const toggleTelemetry = document.getElementById('toggle-telemetry');
+            const toggleAutoHide = document.getElementById('toggle-autohide');
+            const toggleSound = document.getElementById('toggle-sound');
+
+            // Telemetry & Stats
+            const miniTelemetryEl = document.getElementById('mini-telemetry');
+            const hudEraLabel = document.getElementById('hud-era-label');
+            const hudBounceCount = document.getElementById('hud-bounce-count');
+            const hudCornerCount = document.getElementById('hud-corner-count');
+            const statBounces = document.getElementById('stat-bounces');
+            const statCorners = document.getElementById('stat-corners');
+            const statStreak = document.getElementById('stat-streak');
+
+            // Action Buttons
+            const btnTestCorner = document.getElementById('btn-test-corner');
+            const btnFullscreen = document.getElementById('btn-fullscreen');
+            const btnRandomize = document.getElementById('btn-randomize');
+            const btnResetDefaults = document.getElementById('btn-reset-defaults');
+
+            // Particle Canvas Setup
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let idleTimer = null;
+            let audioCtx = null;
+
+            /* ----------------------------------------------------------------------
+               4. STORAGE & CONFIGURATION HELPERS
+               ---------------------------------------------------------------------- */
+            function loadConfig() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+                    }
+                } catch (err) {
+                    console.warn('LocalStorage unavailable, using defaults.', err);
+                }
+                return { ...DEFAULT_CONFIG };
+            }
+
+            function saveConfig() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+                } catch (err) {
+                    // Ignore storage quota or private browsing errors
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               5. LOGO SWITCHER (regular.png <-> throwback.png) & FALLBACK HANDLER
+               ---------------------------------------------------------------------- */
+            function setLogoMode(mode) {
+                if (!LOGO_ASSETS[mode]) mode = 'regular';
+                config.mode = mode;
+
+                const asset = LOGO_ASSETS[mode];
+
+                // Update toggle button active states
+                btnRegular.classList.toggle('active', mode === 'regular');
+                btnThrowback.classList.toggle('active', mode === 'throwback');
+
+                // Update HUD label
+                hudEraLabel.textContent = asset.label;
+
+                // Reset fallback state before loading image
+                logoImgEl.style.display = 'block';
+                fallbackBadgeEl.style.display = 'none';
+                fallbackBadgeEl.classList.toggle('throwback-style', mode === 'throwback');
+                fallbackTitleEl.textContent = mode === 'throwback' ? 'SEAHAWKS 1976' : 'SEAHAWKS';
+                fallbackHintEl.textContent = `File: ${asset.file}`;
+
+                // Swap source explicitly between regular.png and throwback.png
+                logoImgEl.src = asset.file;
+
+                // Update ambient drop-shadow glow
+                applyLogoVisualEffects();
+                saveConfig();
+            }
+
+            logoImgEl.addEventListener('load', () => {
+                logoImgEl.style.display = 'block';
+                fallbackBadgeEl.style.display = 'none';
+                recalculateEntityDimensions();
+            });
+
+            logoImgEl.addEventListener('error', () => {
+                // Gracefully display styled Seahawks badge if regular.png or throwback.png isn't uploaded yet
+                logoImgEl.style.display = 'none';
+                fallbackBadgeEl.style.display = 'flex';
+                recalculateEntityDimensions();
+            });
+
+            function recalculateEntityDimensions() {
+                entityEl.style.width = `${config.logoWidth}px`;
+                const rect = entityEl.getBoundingClientRect();
+                physics.width = rect.width || config.logoWidth;
+                physics.height = rect.height || Math.round(config.logoWidth * 0.48);
+
+                // Keep entity inside viewport bounds after resize
+                const maxX = Math.max(0, window.innerWidth - physics.width);
+                const maxY = Math.max(0, window.innerHeight - physics.height);
+                physics.x = Math.min(Math.max(0, physics.x), maxX);
+                physics.y = Math.min(Math.max(0, physics.y), maxY);
+            }
+
+            function applyLogoVisualEffects() {
+                const asset = LOGO_ASSETS[config.mode];
+                let filterParts = [];
+
+                if (config.particlesEnabled) {
+                    filterParts.push(`drop-shadow(0 0 14px ${asset.glowColor}88)`);
+                }
+
+                if (config.hueShiftEnabled && physics.currentHue !== 0) {
+                    filterParts.push(`hue-rotate(${physics.currentHue}deg)`);
+                }
+
+                entityEl.style.filter = filterParts.length > 0 ? filterParts.join(' ') : 'none';
+            }
+
+            /* ----------------------------------------------------------------------
+               6. BACKGROUND COLOR MANAGEMENT (FULL SELECTOR + HEX + PRESETS)
+               ---------------------------------------------------------------------- */
+            function setBackgroundColor(hex) {
+                if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
+                const normalized = hex.toUpperCase();
+                config.bgColor = normalized;
+
+                document.documentElement.style.setProperty('--bg-color', normalized);
+                document.body.style.backgroundColor = normalized;
+
+                bgColorPicker.value = normalized;
+                bgHexInput.value = normalized;
+                bgColorLabel.textContent = normalized;
+
+                saveConfig();
+            }
+
+            /* ----------------------------------------------------------------------
+               7. WEB AUDIO SYNTHESIZER FOR RETRO BOUNCE & CORNER SOUNDS
+               ---------------------------------------------------------------------- */
+            function playBounceSound(isCorner = false) {
+                if (!config.soundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    if (isCorner) {
+                        // Celebratory stadium chord sweep
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(330, now);
+                        osc.frequency.exponentialRampToValueAtTime(660, now + 0.15);
+                        osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+
+                        gain.gain.setValueAtTime(0.22, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.55);
+                    } else {
+                        // Crisp retro DVD wall tap
+                        osc.type = 'sine';
+                        const baseFreq = config.mode === 'throwback' ? 220 : 260;
+                        osc.frequency.setValueAtTime(baseFreq, now);
+                        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.08);
+
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.09);
+                    }
+                } catch (e) {
+                    // Ignore audio restrictions
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               8. PARTICLE SYSTEM FOR WALL & CORNER CELEBRATIONS
+               ---------------------------------------------------------------------- */
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            function spawnParticles(x, y, count = 18, speedMultiplier = 1) {
+                if (!config.particlesEnabled) return;
+                const palette = LOGO_ASSETS[config.mode].particlePalette;
+
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = (1.5 + Math.random() * 4.5) * speedMultiplier;
+                    particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        size: 2.5 + Math.random() * 4.5,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        alpha: 1,
+                        decay: 0.015 + Math.random() * 0.02
+                    });
+                }
+            }
+
+            function updateAndDrawParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (particles.length === 0) return;
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vx *= 0.97;
+                    p.vy *= 0.97;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               9. CORNER HIT CELEBRATION TRIGGER
+               ---------------------------------------------------------------------- */
+            let celebrationTimeout = null;
+
+            function triggerCornerHit(impactX, impactY) {
+                physics.corners++;
+                physics.bouncesSinceCorner = 0;
+
+                hudCornerCount.textContent = physics.corners;
+                statCorners.textContent = physics.corners;
+                statStreak.textContent = '0';
+
+                // Massive celebratory burst
+                spawnParticles(impactX, impactY, 85, 2.4);
+                playBounceSound(true);
+
+                // Show Touchdown Corner Hit Banner
+                celebrationEl.classList.add('show');
+                clearTimeout(celebrationTimeout);
+                celebrationTimeout = setTimeout(() => {
+                    celebrationEl.classList.remove('show');
+                }, 2200);
+            }
+
+            /* ----------------------------------------------------------------------
+               10. CORE PHYSICS & ANIMATION LOOP
+               ---------------------------------------------------------------------- */
+            function randomizeDirection() {
+                const angles = [
+                    Math.PI * 0.22,
+                    Math.PI * 0.28,
+                    Math.PI * 0.72,
+                    Math.PI * 0.78,
+                    -Math.PI * 0.22,
+                    -Math.PI * 0.28,
+                    -Math.PI * 0.72,
+                    -Math.PI * 0.78
+                ];
+                const chosen = angles[Math.floor(Math.random() * angles.length)];
+                physics.vx = Math.cos(chosen);
+                physics.vy = Math.sin(chosen);
+            }
+
+            function initPhysicsPosition() {
+                recalculateEntityDimensions();
+                const maxX = Math.max(20, window.innerWidth - physics.width - 20);
+                const maxY = Math.max(20, window.innerHeight - physics.height - 20);
+                physics.x = Math.floor(Math.random() * maxX);
+                physics.y = Math.floor(Math.random() * maxY);
+                randomizeDirection();
+            }
+
+            function stepPhysics() {
+                if (!physics.isPaused) {
+                    const maxX = Math.max(0, window.innerWidth - physics.width);
+                    const maxY = Math.max(0, window.innerHeight - physics.height);
+
+                    physics.x += physics.vx * config.speed;
+                    physics.y += physics.vy * config.speed;
+
+                    let hitHorizontal = false;
+                    let hitVertical = false;
+                    let impactX = physics.x + physics.width / 2;
+                    let impactY = physics.y + physics.height / 2;
+
+                    // Left & Right Wall Collisions
+                    if (physics.x <= 0) {
+                        physics.x = 0;
+                        physics.vx = Math.abs(physics.vx);
+                        hitHorizontal = true;
+                        impactX = 0;
+                    } else if (physics.x >= maxX) {
+                        physics.x = maxX;
+                        physics.vx = -Math.abs(physics.vx);
+                        hitHorizontal = true;
+                        impactX = window.innerWidth;
+                    }
+
+                    // Top & Bottom Wall Collisions
+                    if (physics.y <= 0) {
+                        physics.y = 0;
+                        physics.vy = Math.abs(physics.vy);
+                        hitVertical = true;
+                        impactY = 0;
+                    } else if (physics.y >= maxY) {
+                        physics.y = maxY;
+                        physics.vy = -Math.abs(physics.vy);
+                        hitVertical = true;
+                        impactY = window.innerHeight;
+                    }
+
+                    if (hitHorizontal || hitVertical) {
+                        physics.bounces++;
+                        physics.bouncesSinceCorner++;
+
+                        hudBounceCount.textContent = physics.bounces;
+                        statBounces.textContent = physics.bounces;
+                        statStreak.textContent = physics.bouncesSinceCorner;
+
+                        if (config.hueShiftEnabled) {
+                            physics.currentHue = (physics.currentHue + 55) % 360;
+                            applyLogoVisualEffects();
+                        }
+
+                        // Check if both walls hit simultaneously OR within corner tolerance
+                        const nearLeft = physics.x <= config.cornerTolerance;
+                        const nearRight = Math.abs(physics.x - maxX) <= config.cornerTolerance;
+                        const nearTop = physics.y <= config.cornerTolerance;
+                        const nearBottom = Math.abs(physics.y - maxY) <= config.cornerTolerance;
+
+                        const isCorner = (hitHorizontal && hitVertical) ||
+                                         ((nearLeft || nearRight) && (nearTop || nearBottom));
+
+                        if (isCorner) {
+                            triggerCornerHit(impactX, impactY);
+                        } else {
+                            spawnParticles(impactX, impactY, 16, 1);
+                            playBounceSound(false);
+                        }
+                    }
+
+                    // Apply GPU-accelerated transform
+                    entityEl.style.transform = `translate3d(${physics.x.toFixed(2)}px, ${physics.y.toFixed(2)}px, 0)`;
+                }
+
+                updateAndDrawParticles();
+                requestAnimationFrame(stepPhysics);
+            }
+
+            /* ----------------------------------------------------------------------
+               11. IDLE HUD AUTO-HIDE MANAGEMENT
+               ---------------------------------------------------------------------- */
+            function resetIdleTimer() {
+                hudWrapperEl.classList.remove('auto-hidden');
+                clearTimeout(idleTimer);
+
+                if (config.autoHideEnabled && !settingsPanelEl.classList.contains('open')) {
+                    idleTimer = setTimeout(() => {
+                        hudWrapperEl.classList.add('auto-hidden');
+                    }, 3500);
+                }
+            }
+
+            ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(evt => {
+                window.addEventListener(evt, resetIdleTimer, { passive: true });
+            });
+
+            /* ----------------------------------------------------------------------
+               12. UI EVENT LISTENERS & SYNCHRONIZATION
+               ---------------------------------------------------------------------- */
+            function syncUIToConfig() {
+                // Mode (regular.png vs throwback.png)
+                setLogoMode(config.mode);
+
+                // Background Color
+                setBackgroundColor(config.bgColor);
+
+                // Sliders
+                speedSlider.value = config.speed;
+                speedValueLabel.textContent = `${config.speed.toFixed(1)} px/f`;
+
+                sizeSlider.value = config.logoWidth;
+                sizeValueLabel.textContent = `${config.logoWidth} px`;
+
+                toleranceSlider.value = config.cornerTolerance;
+                toleranceValueLabel.textContent = `${config.cornerTolerance} px`;
+
+                // Toggles
+                toggleParticles.checked = config.particlesEnabled;
+                toggleHueShift.checked = config.hueShiftEnabled;
+                toggleCrt.checked = config.crtEnabled;
+                crtOverlayEl.classList.toggle('active', config.crtEnabled);
+
+                toggleTelemetry.checked = config.telemetryEnabled;
+                miniTelemetryEl.classList.toggle('hidden', !config.telemetryEnabled);
+
+                toggleAutoHide.checked = config.autoHideEnabled;
+                toggleSound.checked = config.soundEnabled;
+
+                recalculateEntityDimensions();
+                applyLogoVisualEffects();
+            }
+
+            // Era Toggle Buttons
+            btnRegular.addEventListener('click', () => setLogoMode('regular'));
+            btnThrowback.addEventListener('click', () => setLogoMode('throwback'));
+
+            // Settings Panel Toggle
+            settingsToggleBtn.addEventListener('click', () => {
+                const isOpen = settingsPanelEl.classList.toggle('open');
+                settingsToggleBtn.classList.toggle('active', isOpen);
+                resetIdleTimer();
+            });
+
+            // Background Full Color Selector Events
+            bgColorPicker.addEventListener('input', (e) => {
+                setBackgroundColor(e.target.value);
+            });
+
+            bgHexInput.addEventListener('input', (e) => {
+                let val = e.target.value.trim();
+                if (!val.startsWith('#')) val = '#' + val;
+                if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    setBackgroundColor(val);
+                }
+            });
+
+            swatchBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const color = btn.getAttribute('data-color');
+                    setBackgroundColor(color);
+                });
+            });
+
+            // Sliders
+            speedSlider.addEventListener('input', (e) => {
+                config.speed = parseFloat(e.target.value);
+                speedValueLabel.textContent = `${config.speed.toFixed(1)} px/f`;
+                saveConfig();
+            });
+
+            sizeSlider.addEventListener('input', (e) => {
+                config.logoWidth = parseInt(e.target.value, 10);
+                sizeValueLabel.textContent = `${config.logoWidth} px`;
+                recalculateEntityDimensions();
+                saveConfig();
+            });
+
+            toleranceSlider.addEventListener('input', (e) => {
+                config.cornerTolerance = parseInt(e.target.value, 10);
+                toleranceValueLabel.textContent = `${config.cornerTolerance} px`;
+                saveConfig();
+            });
+
+            // Feature Checkboxes
+            toggleParticles.addEventListener('change', (e) => {
+                config.particlesEnabled = e.target.checked;
+                applyLogoVisualEffects();
+                saveConfig();
+            });
+
+            toggleHueShift.addEventListener('change', (e) => {
+                config.hueShiftEnabled = e.target.checked;
+                if (!config.hueShiftEnabled) physics.currentHue = 0;
+                applyLogoVisualEffects();
+                saveConfig();
+            });
+
+            toggleCrt.addEventListener('change', (e) => {
+                config.crtEnabled = e.target.checked;
+                crtOverlayEl.classList.toggle('active', config.crtEnabled);
+                saveConfig();
+            });
+
+            toggleTelemetry.addEventListener('change', (e) => {
+                config.telemetryEnabled = e.target.checked;
+                miniTelemetryEl.classList.toggle('hidden', !config.telemetryEnabled);
+                saveConfig();
+            });
+
+            toggleAutoHide.addEventListener('change', (e) => {
+                config.autoHideEnabled = e.target.checked;
+                resetIdleTimer();
+                saveConfig();
+            });
+
+            toggleSound.addEventListener('change', (e) => {
+                config.soundEnabled = e.target.checked;
+                if (config.soundEnabled) playBounceSound(false);
+                saveConfig();
+            });
+
+            // Interactive Logo Click
+            entityEl.addEventListener('click', () => {
+                randomizeDirection();
+                spawnParticles(
+                    physics.x + physics.width / 2,
+                    physics.y + physics.height / 2,
+                    24,
+                    1.3
+                );
+                playBounceSound(false);
+            });
+
+            // Utility Buttons
+            btnTestCorner.addEventListener('click', () => {
+                // Aim directly toward the bottom-right corner
+                const targetX = Math.max(0, window.innerWidth - physics.width);
+                const targetY = Math.max(0, window.innerHeight - physics.height);
+                physics.x = Math.max(0, targetX - 180);
+                physics.y = Math.max(0, targetY - 180);
+                const dx = targetX - physics.x;
+                const dy = targetY - physics.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                physics.vx = dx / dist;
+                physics.vy = dy / dist;
+            });
+
+            btnFullscreen.addEventListener('click', toggleFullscreen);
+
+            btnRandomize.addEventListener('click', () => {
+                randomizeDirection();
+            });
+
+            btnResetDefaults.addEventListener('click', () => {
+                config = { ...DEFAULT_CONFIG };
+                physics.currentHue = 0;
+                saveConfig();
+                syncUIToConfig();
+            });
+
+            function toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (document.activeElement === bgHexInput) return;
+
+                if (e.key.toLowerCase() === 'f') {
+                    toggleFullscreen();
+                } else if (e.key.toLowerCase() === 't') {
+                    setLogoMode(config.mode === 'regular' ? 'throwback' : 'regular');
+                } else if (e.key === ' ') {
+                    e.preventDefault();
+                    physics.isPaused = !physics.isPaused;
+                } else if (e.key === 'Escape' && settingsPanelEl.classList.contains('open')) {
+                    settingsPanelEl.classList.remove('open');
+                    settingsToggleBtn.classList.remove('active');
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                recalculateEntityDimensions();
+            });
+
+            /* ----------------------------------------------------------------------
+               13. INITIALIZE APPLICATION
+               ---------------------------------------------------------------------- */
+            resizeCanvas();
+            syncUIToConfig();
+            initPhysicsPosition();
+            resetIdleTimer();
+            requestAnimationFrame(stepPhysics);
+        })();
+    </script>
+</body>
+</html>
